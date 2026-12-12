@@ -221,3 +221,1629 @@
             background-color: #fffbeb;
             border: 2px dashed #f59e0b;
             color: #b45309;
+        }
+
+        .digit-tile.hex-tile {
+            background-color: var(--hex-light);
+            border-color: var(--hex-primary);
+            color: var(--hex-dark);
+        }
+
+        .digit-tile.dec-tile {
+            background-color: var(--dec-light);
+            border-color: var(--dec-primary);
+            color: var(--dec-dark);
+        }
+
+        .digit-tile.tile-active {
+            transform: translateY(-6px) scale(1.08);
+            box-shadow: 0 10px 22px rgba(15, 23, 42, 0.14);
+            z-index: 5;
+            animation: pulseGlow 1.5s infinite;
+        }
+
+        /* Nhóm 4 bit (Nibble) */
+        .nibble-box {
+            border: 2px solid #e2e8f0;
+            border-radius: 1.15rem;
+            padding: 0.75rem;
+            background-color: #ffffff;
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .nibble-box.nibble-active {
+            border-color: var(--hex-primary);
+            background-color: var(--hex-light);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 24px var(--hex-glow);
+        }
+
+        .nibble-box.nibble-done {
+            border-color: var(--bin-border);
+            background-color: #f8fafc;
+        }
+
+        /* Pipeline 3 khối cho Tab 3 (Hệ 16 <-> Hệ 10 qua Hệ 2) */
+        .pipeline-node {
+            border-radius: 1.15rem;
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            background: #ffffff;
+            transition: all 0.35s ease;
+            position: relative;
+        }
+
+        .pipeline-node.node-active-hex {
+            border-color: var(--hex-primary);
+            background: var(--hex-light);
+            box-shadow: 0 0 0 4px var(--hex-glow);
+        }
+
+        .pipeline-node.node-active-bin {
+            border-color: var(--bin-primary);
+            background: var(--bin-light);
+            box-shadow: 0 0 0 4px var(--bin-glow);
+        }
+
+        .pipeline-node.node-active-dec {
+            border-color: var(--dec-primary);
+            background: var(--dec-light);
+            box-shadow: 0 0 0 4px var(--dec-glow);
+        }
+
+        /* Bảng tra cứu 0 - 15 */
+        .ref-table tbody tr {
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+        .ref-table tbody tr.ref-highlight {
+            background-color: #fef3c7 !important;
+            outline: 2px solid #f59e0b;
+            transform: scale(1.02);
+            font-weight: 800;
+        }
+
+        /* Keyframes Animations */
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.82) translateY(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.35);
+            }
+            50% {
+                box-shadow: 0 0 0 8px rgba(59, 130, 246, 0);
+            }
+        }
+
+        @keyframes floatArrow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        .anim-pop-in {
+            animation: popIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .anim-float {
+            animation: floatArrow 1.4s ease-in-out infinite;
+        }
+
+        /* Thanh cuộn đẹp */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="app-header py-3">
+        <div class="container-xl d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="brand-logo font-mono">2•10•16</div>
+                <div>
+                    <h1 class="h5 fw-bold mb-0 text-dark">Phòng Thí Nghiệm Hệ Đếm</h1>
+                    <p class="small text-secondary mb-0">Trực quan hóa từng bước chuyển đổi Nhị phân • Thập phân • Thập lục phân</p>
+                </div>
+            </div>
+
+            <!-- Chú thích màu sắc 3 cơ số + Nút mở Bảng tra cứu trên Mobile -->
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge rounded-pill badge-bin px-3 py-2 fw-semibold">
+                    <i class="bi bi-circle-fill me-1 small"></i>Hệ 2 (Bin)
+                </span>
+                <span class="badge rounded-pill badge-dec px-3 py-2 fw-semibold">
+                    <i class="bi bi-circle-fill me-1 small"></i>Hệ 10 (Dec)
+                </span>
+                <span class="badge rounded-pill badge-hex px-3 py-2 fw-semibold">
+                    <i class="bi bi-circle-fill me-1 small"></i>Hệ 16 (Hex)
+                </span>
+                <button class="btn btn-outline-dark btn-sm rounded-3 fw-semibold d-lg-none ms-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#refOffcanvas">
+                    <i class="bi bi-table me-1"></i>Bảng 0-15
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="container-xl my-4 flex-grow-1">
+        <div class="row g-4 align-items-start">
+
+            <!-- Cột Chính (Bên trái): 3 Tab Bài Tập & Sân Khấu Animation -->
+            <div class="col-lg-8 col-xl-9">
+
+                <!-- 3 Tab Bài Tập Chuyên Biệt -->
+                <ul class="nav nav-pills nav-fill nav-tabs-custom mb-4" id="exerciseTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" data-tab="tab1" type="button">
+                            <div class="small opacity-75 text-uppercase fw-bold" style="font-size: 0.7rem;">Bài tập 1</div>
+                            <div>Hệ 2 <i class="bi bi-arrow-left-right mx-1"></i> Hệ 10</div>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-tab="tab2" type="button">
+                            <div class="small opacity-75 text-uppercase fw-bold" style="font-size: 0.7rem;">Bài tập 2</div>
+                            <div>Hệ 2 <i class="bi bi-arrow-left-right mx-1"></i> Hệ 16</div>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-tab="tab3" type="button">
+                            <div class="small opacity-75 text-uppercase fw-bold" style="font-size: 0.7rem;">Bài tập 3 (Qua Hệ 2)</div>
+                            <div>Hệ 16 <i class="bi bi-arrow-left-right mx-1"></i> Hệ 10</div>
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- Card Nhập Dữ Liệu & Điều Khiển -->
+                <div class="modern-card p-4 mb-4">
+                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 pb-3 mb-3 border-bottom">
+                        <div>
+                            <h2 id="taskTitle" class="h5 fw-bold text-dark mb-1">Chuyển đổi Hệ 2 ⇄ Hệ 10</h2>
+                            <p id="taskSubtitle" class="small text-secondary mb-0">Biến đổi giữa số nhị phân và số thập phân theo lũy thừa cơ số 2 hoặc phép chia lấy dư.</p>
+                        </div>
+                        <button id="btnRandom" type="button" class="btn btn-warning btn-sm rounded-3 fw-bold text-dark shadow-sm">
+                            <i class="bi bi-shuffle me-1"></i>Ví dụ ngẫu nhiên
+                        </button>
+                    </div>
+
+                    <!-- Hàng chọn chiều chuyển đổi & Ô nhập liệu -->
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold text-uppercase text-secondary mb-1">Chiều chuyển đổi</label>
+                            <div class="direction-switcher" id="directionSwitcher">
+                                <!-- Render động 2 nút chiều -->
+                            </div>
+                        </div>
+
+                        <div class="col-md-7">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="numberInput" id="inputLabel" class="form-label small fw-bold text-uppercase text-secondary mb-0">Nhập số đầu vào</label>
+                                <span id="inputHint" class="small text-muted font-mono">Chỉ gồm 0, 1</span>
+                            </div>
+                            <div class="input-group input-group-lg">
+                                <input type="text" id="numberInput" class="form-control font-mono fw-bold text-uppercase" placeholder="Nhập số..." autocomplete="off" spellcheck="false">
+                                <span id="inputBaseBadge" class="input-group-text font-mono fw-bold badge-bin">Hệ 2</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thông báo lỗi Validation -->
+                    <div id="validationAlert" class="alert alert-danger d-none align-items-center gap-2 mt-3 mb-0 py-2.5 rounded-3 small fw-medium" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        <span id="validationMsg">Dữ liệu không hợp lệ.</span>
+                    </div>
+
+                    <!-- Thanh điều khiển Animation Controls -->
+                    <div class="pt-3 mt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <button id="btnPlayPause" type="button" class="btn btn-success ctrl-btn shadow-sm">
+                                <i class="bi bi-play-fill fs-5"></i><span>Phát tự động</span>
+                            </button>
+                            <button id="btnPrev" type="button" class="btn btn-outline-secondary ctrl-btn">
+                                <i class="bi bi-chevron-left"></i><span>Bước trước</span>
+                            </button>
+                            <button id="btnNext" type="button" class="btn btn-primary ctrl-btn">
+                                <span>Bước tiếp</span><i class="bi bi-chevron-right"></i>
+                            </button>
+                            <button id="btnReset" type="button" class="btn btn-light border ctrl-btn">
+                                <i class="bi bi-arrow-counterclockwise"></i><span>Làm lại</span>
+                            </button>
+                        </div>
+
+                        <!-- Bộ chọn tốc độ -->
+                        <div class="d-flex align-items-center gap-2 bg-light px-3 py-1.5 rounded-3 border">
+                            <span class="small fw-semibold text-secondary"><i class="bi bi-speedometer2 me-1"></i>Tốc độ:</span>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-secondary speed-btn" data-speed="1400">Chậm</button>
+                                <button type="button" class="btn btn-dark speed-btn active" data-speed="800">Vừa</button>
+                                <button type="button" class="btn btn-outline-secondary speed-btn" data-speed="350">Nhanh</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Sân Khấu Trình Diễn Animation (Visualization Stage) -->
+                <div class="modern-card overflow-hidden">
+                    <!-- Thanh trạng thái & Tiến độ -->
+                    <div class="bg-light px-4 py-3 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="spinner-grow spinner-grow-sm text-primary" id="liveDot" role="status"></span>
+                            <span id="stepCaption" class="fw-semibold text-dark small">Sẵn sàng trình diễn từng bước</span>
+                        </div>
+                        <span class="badge bg-white text-dark border font-mono px-3 py-2 rounded-pill">
+                            Bước <span id="stepCurrent" class="text-primary fw-bold">0</span> / <span id="stepTotal">0</span>
+                        </span>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="progress rounded-0" style="height: 5px;">
+                        <div id="stepProgressBar" class="progress-bar bg-primary transition-all" role="progressbar" style="width: 0%"></div>
+                    </div>
+
+                    <!-- Vùng hiển thị trực quan động -->
+                    <div id="stageBody" class="stage-container p-4 p-md-5 d-flex flex-column justify-content-between">
+                        <!-- Nội dung các bước được render tự động bằng JS -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Cột Phụ (Bên phải trên Desktop): Bảng Quy Đổi Chuẩn 0 - 15 -->
+            <div class="col-lg-4 col-xl-3 d-none d-lg-block">
+                <div class="modern-card overflow-hidden sticky-top" style="top: 84px;">
+                    <div class="bg-dark text-white px-4 py-3">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <h3 class="h6 fw-bold mb-0"><i class="bi bi-grid-3x3-gap-fill me-2 text-warning"></i>Bảng Quy Đổi 0 - 15</h3>
+                            <span class="badge bg-secondary font-mono">4-bit</span>
+                        </div>
+                        <p class="small text-white-50 mb-0 mt-1" style="font-size: 0.75rem;">Tự động phát sáng dòng đang xử lý</p>
+                    </div>
+                    <div class="p-2">
+                        <table class="table table-sm table-hover text-center align-middle mb-0 font-mono ref-table" style="font-size: 0.85rem;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-primary">Hệ 10</th>
+                                    <th class="text-success">Hệ 2 (8-4-2-1)</th>
+                                    <th style="color: var(--hex-primary);">Hệ 16</th>
+                                </tr>
+                            </thead>
+                            <tbody id="refTableDesktop">
+                                <!-- Sinh tự động 0 - 15 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Offcanvas Bảng Quy Đổi 0 - 15 cho màn hình Mobile/Tablet -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="refOffcanvas" aria-labelledby="refOffcanvasLabel">
+        <div class="offcanvas-header bg-dark text-white">
+            <h5 class="offcanvas-title fw-bold" id="refOffcanvasLabel"><i class="bi bi-table me-2 text-warning"></i>Bảng Quy Đổi 0 - 15</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-2">
+            <table class="table table-sm table-hover text-center align-middle mb-0 font-mono ref-table">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-primary">Hệ 10</th>
+                        <th class="text-success">Hệ 2 (4-bit)</th>
+                        <th style="color: var(--hex-primary);">Hệ 16</th>
+                    </tr>
+                </thead>
+                <tbody id="refTableMobile">
+                    <!-- Sinh tự động 0 - 15 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-top py-3 mt-5 text-center small text-secondary">
+        <div class="container">
+            Ứng dụng học tập trực quan Hệ Đếm (2 • 10 • 16) • Nhấn vào bất kỳ hàng nào trong Bảng Quy Đổi để đánh dấu tra cứu
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. CẤU HÌNH TRẠNG THÁI & METADATA 3 BÀI TẬP
+         * ============================================================================
+         */
+        const appState = {
+            activeTab: 'tab1',       // 'tab1' | 'tab2' | 'tab3'
+            direction: '2to10',      // Chiều chuyển đổi hiện tại
+            inputValue: '10110',     // Giá trị đầu vào hợp lệ
+            steps: [],               // Danh sách các bước mô phỏng
+            currentStep: 0,          // Bước đang hiển thị (1..steps.length)
+            isPlaying: false,        // Trạng thái chạy tự động
+            speed: 800,              // Tốc độ (ms)
+            timer: null              // setInterval reference
+        };
+
+        const EXERCISES = {
+            tab1: {
+                title: 'Bài tập 1: Chuyển đổi Hệ 2 ⇄ Hệ 10 (Nhị phân ⇄ Thập phân)',
+                subtitle: 'Đổi Hệ 2 sang Hệ 10 bằng tổng lũy thừa 2ⁿ; đổi Hệ 10 sang Hệ 2 bằng phép chia liên tiếp cho 2 lấy số dư đọc ngược.',
+                directions: [
+                    {
+                        id: '2to10',
+                        label: 'Hệ 2 ➔ Hệ 10',
+                        sourceBase: 2,
+                        badgeText: 'Hệ 2',
+                        badgeClass: 'badge-bin',
+                        hint: 'Chỉ gồm 0, 1 (tối đa 10 bit)',
+                        regex: /^[01]+$/,
+                        maxLen: 10,
+                        samples: ['10110', '1101', '100101', '11110', '101010']
+                    },
+                    {
+                        id: '10to2',
+                        label: 'Hệ 10 ➔ Hệ 2',
+                        sourceBase: 10,
+                        badgeText: 'Hệ 10',
+                        badgeClass: 'badge-dec',
+                        hint: 'Số nguyên dương ≤ 1023',
+                        regex: /^[0-9]+$/,
+                        maxLen: 4,
+                        maxVal: 1023,
+                        samples: ['45', '26', '89', '156', '213']
+                    }
+                ]
+            },
+            tab2: {
+                title: 'Bài tập 2: Chuyển đổi Hệ 2 ⇄ Hệ 16 (Nhị phân ⇄ Thập lục phân)',
+                subtitle: 'Áp dụng quy tắc vàng 16 = 2⁴: Gom nhóm 4 bit (Nibble) từ phải sang trái theo trọng số 8-4-2-1 hoặc bung từng ký tự Hex thành 4 bit.',
+                directions: [
+                    {
+                        id: '2to16',
+                        label: 'Hệ 2 ➔ Hệ 16',
+                        sourceBase: 2,
+                        badgeText: 'Hệ 2',
+                        badgeClass: 'badge-bin',
+                        hint: 'Chỉ gồm 0, 1 (tối đa 16 bit)',
+                        regex: /^[01]+$/,
+                        maxLen: 16,
+                        samples: ['1101011', '1011110010', '11110000101', '10011011', '11010']
+                    },
+                    {
+                        id: '16to2',
+                        label: 'Hệ 16 ➔ Hệ 2',
+                        sourceBase: 16,
+                        badgeText: 'Hệ 16',
+                        badgeClass: 'badge-hex',
+                        hint: 'Gồm 0-9 và A-F (tối đa 5 ký tự)',
+                        regex: /^[0-9A-Fa-f]+$/,
+                        maxLen: 5,
+                        samples: ['2F', 'A9C', '7E0', '1B4', 'D8']
+                    }
+                ]
+            },
+            tab3: {
+                title: 'Bài tập 3: Chuyển đổi Hệ 16 ⇄ Hệ 10 (Qua cầu nối trung gian Hệ 2)',
+                subtitle: 'Quy trình 2 giai đoạn trực quan: Luôn đi qua hệ nhị phân (Hệ 2) làm trạm trung chuyển để kết nối Hệ 16 và Hệ 10.',
+                directions: [
+                    {
+                        id: '16to10',
+                        label: 'Hệ 16 ➔ Hệ 2 ➔ Hệ 10',
+                        sourceBase: 16,
+                        badgeText: 'Hệ 16',
+                        badgeClass: 'badge-hex',
+                        hint: 'Gồm 0-9 và A-F (tối đa 3 ký tự)',
+                        regex: /^[0-9A-Fa-f]+$/,
+                        maxLen: 3,
+                        samples: ['2F', '1A', 'B4', '3C', '7D']
+                    },
+                    {
+                        id: '10to16',
+                        label: 'Hệ 10 ➔ Hệ 2 ➔ Hệ 16',
+                        sourceBase: 10,
+                        badgeText: 'Hệ 10',
+                        badgeClass: 'badge-dec',
+                        hint: 'Số nguyên dương ≤ 4095',
+                        regex: /^[0-9]+$/,
+                        maxLen: 4,
+                        maxVal: 4095,
+                        samples: ['47', '172', '255', '310', '890']
+                    }
+                ]
+            }
+        };
+
+        /**
+         * ============================================================================
+         * 2. KHỞI TẠO BẢNG TRA CỨU 0 - 15 (DESKTOP & OFFCANVAS)
+         * ============================================================================
+         */
+        function buildReferenceTables() {
+            let rowsHtml = '';
+            for (let i = 0; i <= 15; i++) {
+                const bin = i.toString(2).padStart(4, '0');
+                const hex = i.toString(16).toUpperCase();
+                rowsHtml += `
+                    <tr data-hex="${hex}" onclick="highlightRefRow('${hex}')">
+                        <td class="fw-bold text-primary">${i}</td>
+                        <td class="fw-bold text-success tracking-wider">${bin}</td>
+                        <td class="fw-bold" style="color: var(--hex-primary);">${hex}</td>
+                    </tr>
+                `;
+            }
+            document.getElementById('refTableDesktop').innerHTML = rowsHtml;
+            document.getElementById('refTableMobile').innerHTML = rowsHtml;
+        }
+
+        function highlightRefRow(hexChar) {
+            document.querySelectorAll('.ref-table tbody tr').forEach(tr => {
+                tr.classList.remove('ref-highlight');
+            });
+            if (!hexChar) return;
+            const targetHex = hexChar.toUpperCase();
+            document.querySelectorAll(`.ref-table tbody tr[data-hex="${targetHex}"]`).forEach(tr => {
+                tr.classList.add('ref-highlight');
+                tr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 3. THUẬT TOÁN SINH CÁC BƯỚC MÔ PHỎNG (STEP GENERATORS)
+         * ============================================================================
+         */
+
+        // --- TAB 1: Hệ 2 <-> Hệ 10 ---
+        function generateTab1Steps(inputStr, dir) {
+            const steps = [];
+            if (dir === '2to10') {
+                const bits = inputStr.split('');
+                const len = bits.length;
+
+                // Bước 1: Gán số mũ 2^n từ phải sang trái
+                steps.push({
+                    kind: 'bin2dec_powers',
+                    caption: 'Bước 1: Đánh chỉ số mũ của cơ số 2 từ phải sang trái (bắt đầu từ 2⁰).',
+                    bits
+                });
+
+                // Các bước tiếp theo: Tính từng vị trí và cộng dồn
+                const terms = [];
+                let runningSum = 0;
+                for (let i = 0; i < len; i++) {
+                    const power = len - 1 - i;
+                    const bit = parseInt(bits[i], 10);
+                    const weight = Math.pow(2, power);
+                    const val = bit * weight;
+                    runningSum += val;
+                    terms.push({ idx: i, bit, power, weight, val });
+
+                    const note = bit === 1
+                        ? `Bit tại mũ ${power} là 1 (Bật) ➔ Cộng thêm 1 × 2^${power} = ${weight}. Tổng tạm tính = ${runningSum}.`
+                        : `Bit tại mũ ${power} là 0 (Tắt) ➔ Giá trị 0 × 2^${power} = 0 (Bỏ qua). Tổng giữ nguyên = ${runningSum}.`;
+
+                    steps.push({
+                        kind: 'bin2dec_term',
+                        caption: note,
+                        bits,
+                        activeIdx: i,
+                        terms: [...terms],
+                        runningSum
+                    });
+                }
+
+                // Bước kết luận
+                steps.push({
+                    kind: 'bin2dec_done',
+                    caption: `Hoàn tất! Tổng các trọng số tại các vị trí bit 1 cho ta kết quả thập phân là ${runningSum}.`,
+                    bits,
+                    terms,
+                    runningSum
+                });
+
+            } else {
+                // dir === '10to2'
+                let num = parseInt(inputStr, 10);
+                const divisions = [];
+
+                if (num === 0) {
+                    divisions.push({ dividend: 0, quotient: 0, remainder: 0 });
+                    steps.push({
+                        kind: 'dec2bin_div',
+                        caption: 'Số 0 chia 2 được thương 0, dư 0.',
+                        divisions: [...divisions],
+                        original: 0
+                    });
+                } else {
+                    let cur = num;
+                    while (cur > 0) {
+                        const q = Math.floor(cur / 2);
+                        const r = cur % 2;
+                        divisions.push({ dividend: cur, quotient: q, remainder: r });
+                        steps.push({
+                            kind: 'dec2bin_div',
+                            caption: `Lấy ${cur} ÷ 2 = ${q}, số dư = ${r}.`,
+                            divisions: [...divisions],
+                            original: num
+                        });
+                        cur = q;
+                    }
+                }
+
+                const resultBin = divisions.map(d => d.remainder).reverse().join('');
+                steps.push({
+                    kind: 'dec2bin_done',
+                    caption: `Thương bằng 0, dừng chia! Đọc ngược cột số dư từ dưới lên trên ta được chuỗi nhị phân: ${resultBin}₂.`,
+                    divisions,
+                    original: num,
+                    resultBin
+                });
+            }
+            return steps;
+        }
+
+        // --- TAB 2: Hệ 2 <-> Hệ 16 ---
+        function generateTab2Steps(inputStr, dir) {
+            const steps = [];
+            if (dir === '2to16') {
+                const rem = inputStr.length % 4;
+                const padCount = rem === 0 ? 0 : 4 - rem;
+                const padded = '0'.repeat(padCount) + inputStr;
+
+                // Bước 1: Đệm số 0 bên trái nếu thiếu
+                steps.push({
+                    kind: 'bin2hex_pad',
+                    caption: padCount > 0
+                        ? `Chuỗi có ${inputStr.length} bit. Thêm ${padCount} bit '0' đệm nét đứt bên trái để đủ bội số của 4 bit.`
+                        : `Chuỗi có ${inputStr.length} bit (đã chia hết cho 4), sẵn sàng tách thành các cụm 4 bit.`,
+                    original: inputStr,
+                    padCount,
+                    padded
+                });
+
+                // Tách thành từng cụm 4 bit
+                const groups = [];
+                for (let i = 0; i < padded.length; i += 4) {
+                    const nibble = padded.slice(i, i + 4);
+                    const dec = parseInt(nibble, 2);
+                    const hex = dec.toString(16).toUpperCase();
+                    groups.push({ nibble, dec, hex });
+                }
+
+                steps.push({
+                    kind: 'bin2hex_group',
+                    caption: `Tách từ phải sang trái thành ${groups.length} cụm 4 bit (Nibble) kèm trọng số 8 - 4 - 2 - 1.`,
+                    original: inputStr,
+                    padCount,
+                    groups,
+                    doneCount: 0
+                });
+
+                for (let g = 0; g < groups.length; g++) {
+                    const grp = groups[g];
+                    const weights = [8, 4, 2, 1];
+                    const activeWeights = grp.nibble.split('').map((b, idx) => b === '1' ? weights[idx] : null).filter(Boolean);
+                    const sumFormula = activeWeights.length > 0 ? activeWeights.join(' + ') + ' = ' + grp.dec : '0';
+
+                    steps.push({
+                        kind: 'bin2hex_map',
+                        caption: `Cụm ${g + 1} (${grp.nibble}): Tổng trọng số = ${sumFormula} ➔ Ký tự Hệ 16 là '${grp.hex}'.`,
+                        original: inputStr,
+                        padCount,
+                        groups,
+                        activeGroup: g,
+                        doneCount: g + 1,
+                        highlightHex: grp.hex
+                    });
+                }
+
+                const finalHex = groups.map(g => g.hex).join('');
+                steps.push({
+                    kind: 'bin2hex_done',
+                    caption: `Ghép các ký tự Hệ 16 lại theo thứ tự, ta được kết quả: ${finalHex}₁₆.`,
+                    original: inputStr,
+                    padCount,
+                    groups,
+                    doneCount: groups.length,
+                    finalHex
+                });
+
+            } else {
+                // dir === '16to2'
+                const chars = inputStr.split('');
+                const groups = chars.map(ch => {
+                    const dec = parseInt(ch, 16);
+                    const nibble = dec.toString(2).padStart(4, '0');
+                    return { hex: ch, dec, nibble };
+                });
+
+                steps.push({
+                    kind: 'hex2bin_split',
+                    caption: `Tách số Hệ 16 thành ${chars.length} ký tự độc lập. Mỗi ký tự sẽ bung ra thành 4 bit (8-4-2-1).`,
+                    original: inputStr,
+                    groups,
+                    doneCount: 0
+                });
+
+                for (let g = 0; g < groups.length; g++) {
+                    const grp = groups[g];
+                    steps.push({
+                        kind: 'hex2bin_expand',
+                        caption: `Ký tự '${grp.hex}' có giá trị thập phân là ${grp.dec} ➔ Biểu diễn 4 bit là ${grp.nibble}₂.`,
+                        original: inputStr,
+                        groups,
+                        activeGroup: g,
+                        doneCount: g + 1,
+                        highlightHex: grp.hex
+                    });
+                }
+
+                const fullBin = groups.map(g => g.nibble).join('');
+                const cleanBin = fullBin.replace(/^0+/, '') || '0';
+                steps.push({
+                    kind: 'hex2bin_done',
+                    caption: `Ghép liền các cụm 4 bit lại: ${fullBin}₂` + (fullBin !== cleanBin ? ` (Rút gọn các số 0 ở đầu còn ${cleanBin}₂).` : '.'),
+                    original: inputStr,
+                    groups,
+                    doneCount: groups.length,
+                    fullBin,
+                    cleanBin
+                });
+            }
+            return steps;
+        }
+
+        // --- TAB 3: Hệ 16 <-> Hệ 10 (Qua cầu nối trung gian Hệ 2) ---
+        function generateTab3Steps(inputStr, dir) {
+            const steps = [];
+
+            if (dir === '16to10') {
+                // Chiều A: Hệ 16 -> Hệ 2 -> Hệ 10
+                const chars = inputStr.split('');
+                const hexGroups = chars.map(ch => {
+                    const dec = parseInt(ch, 16);
+                    const nibble = dec.toString(2).padStart(4, '0');
+                    return { hex: ch, dec, nibble };
+                });
+
+                // Giai đoạn 1: Bung từng ký tự Hex sang 4-bit Hệ 2
+                steps.push({
+                    kind: 'p16to10_intro',
+                    phase: 1,
+                    caption: 'Giai đoạn 1 (Hệ 16 ➔ Cầu nối Hệ 2): Tách từng ký tự Hệ 16 để đổi sang cụm 4 bit nhị phân.',
+                    original: inputStr,
+                    hexGroups,
+                    hexDoneCount: 0,
+                    bridgeBin: ''
+                });
+
+                for (let g = 0; g < hexGroups.length; g++) {
+                    const currentBridge = hexGroups.slice(0, g + 1).map(x => x.nibble).join('');
+                    steps.push({
+                        kind: 'p16to10_hex2bin',
+                        phase: 1,
+                        caption: `Giai đoạn 1: Đổi '${hexGroups[g].hex}' (${hexGroups[g].dec}) ➔ ${hexGroups[g].nibble}₂ đưa vào Cầu nối Hệ 2.`,
+                        original: inputStr,
+                        hexGroups,
+                        activeHexIdx: g,
+                        hexDoneCount: g + 1,
+                        bridgeBin: currentBridge,
+                        highlightHex: hexGroups[g].hex
+                    });
+                }
+
+                // Giai đoạn 2: Từ chuỗi Hệ 2 trung gian -> Hệ 10
+                const fullBridgeBin = hexGroups.map(x => x.nibble).join('');
+                const bits = fullBridgeBin.split('');
+                const len = bits.length;
+
+                steps.push({
+                    kind: 'p16to10_bridge_ready',
+                    phase: 2,
+                    caption: `Hoàn tất Cầu nối Hệ 2: ${fullBridgeBin}₂. Bắt đầu Giai đoạn 2: Tính tổng lũy thừa 2ⁿ sang Hệ 10.`,
+                    original: inputStr,
+                    hexGroups,
+                    hexDoneCount: hexGroups.length,
+                    bridgeBin: fullBridgeBin,
+                    bits,
+                    terms: [],
+                    runningSum: 0
+                });
+
+                const terms = [];
+                let runningSum = 0;
+                for (let i = 0; i < len; i++) {
+                    const power = len - 1 - i;
+                    const bit = parseInt(bits[i], 10);
+                    const weight = Math.pow(2, power);
+                    const val = bit * weight;
+                    runningSum += val;
+                    terms.push({ idx: i, bit, power, weight, val });
+
+                    if (bit === 1 || i === len - 1) {
+                        steps.push({
+                            kind: 'p16to10_bin2dec',
+                            phase: 2,
+                            caption: bit === 1
+                                ? `Giai đoạn 2: Bit '1' tại 2^${power} đóng góp +${weight}. Tổng Hệ 10 tạm tính = ${runningSum}.`
+                                : `Giai đoạn 2: Bit cuối tại 2⁰ là '0' (+0). Tổng Hệ 10 = ${runningSum}.`,
+                            original: inputStr,
+                            hexGroups,
+                            hexDoneCount: hexGroups.length,
+                            bridgeBin: fullBridgeBin,
+                            bits,
+                            activeBitIdx: i,
+                            terms: [...terms],
+                            runningSum
+                        });
+                    }
+                }
+
+                steps.push({
+                    kind: 'p16to10_done',
+                    phase: 3,
+                    caption: `Hoàn tất quy trình 2 giai đoạn: ${inputStr}₁₆ ➔ ${fullBridgeBin}₂ ➔ ${runningSum}₁₀.`,
+                    original: inputStr,
+                    hexGroups,
+                    hexDoneCount: hexGroups.length,
+                    bridgeBin: fullBridgeBin,
+                    bits,
+                    terms,
+                    runningSum
+                });
+
+            } else {
+                // Chiều B: Hệ 10 -> Hệ 2 -> Hệ 16
+                const num = parseInt(inputStr, 10);
+                const divisions = [];
+                if (num === 0) {
+                    divisions.push({ dividend: 0, quotient: 0, remainder: 0 });
+                } else {
+                    let cur = num;
+                    while (cur > 0) {
+                        divisions.push({ dividend: cur, quotient: Math.floor(cur / 2), remainder: cur % 2 });
+                        cur = Math.floor(cur / 2);
+                    }
+                }
+
+                // Giai đoạn 1: Chia liên tiếp cho 2
+                for (let d = 0; d < divisions.length; d++) {
+                    const item = divisions[d];
+                    steps.push({
+                        kind: 'p10to16_div',
+                        phase: 1,
+                        caption: `Giai đoạn 1 (Hệ 10 ➔ Cầu nối Hệ 2): ${item.dividend} ÷ 2 = ${item.quotient}, dư ${item.remainder}.`,
+                        original: num,
+                        divisions: divisions.slice(0, d + 1),
+                        bridgeBin: ''
+                    });
+                }
+
+                const rawBin = divisions.map(d => d.remainder).reverse().join('');
+                const rem = rawBin.length % 4;
+                const padCount = rem === 0 ? 0 : 4 - rem;
+                const paddedBin = '0'.repeat(padCount) + rawBin;
+
+                steps.push({
+                    kind: 'p10to16_bridge_ready',
+                    phase: 2,
+                    caption: `Đọc ngược số dư được Cầu nối Hệ 2: ${rawBin}₂` + (padCount > 0 ? ` (Thêm ${padCount} số 0 bên trái thành ${paddedBin}₂ để gom nhóm 4 bit).` : '.'),
+                    original: num,
+                    divisions,
+                    bridgeBin: rawBin,
+                    paddedBin,
+                    padCount
+                });
+
+                // Giai đoạn 2: Gom cụm 4 bit sang Hệ 16
+                const hexGroups = [];
+                for (let i = 0; i < paddedBin.length; i += 4) {
+                    const nibble = paddedBin.slice(i, i + 4);
+                    const dec = parseInt(nibble, 2);
+                    const hex = dec.toString(16).toUpperCase();
+                    hexGroups.push({ nibble, dec, hex });
+                }
+
+                for (let g = 0; g < hexGroups.length; g++) {
+                    const grp = hexGroups[g];
+                    steps.push({
+                        kind: 'p10to16_bin2hex',
+                        phase: 2,
+                        caption: `Giai đoạn 2 (Cầu nối Hệ 2 ➔ Hệ 16): Cụm ${grp.nibble}₂ = ${grp.dec} ➔ Ký tự '${grp.hex}'.`,
+                        original: num,
+                        divisions,
+                        bridgeBin: rawBin,
+                        paddedBin,
+                        padCount,
+                        hexGroups,
+                        activeGroupIdx: g,
+                        hexDoneCount: g + 1,
+                        highlightHex: grp.hex
+                    });
+                }
+
+                const finalHex = hexGroups.map(g => g.hex).join('');
+                steps.push({
+                    kind: 'p10to16_done',
+                    phase: 3,
+                    caption: `Hoàn tất quy trình 2 giai đoạn: ${num}₁₀ ➔ ${rawBin}₂ ➔ ${finalHex}₁₆.`,
+                    original: num,
+                    divisions,
+                    bridgeBin: rawBin,
+                    paddedBin,
+                    padCount,
+                    hexGroups,
+                    hexDoneCount: hexGroups.length,
+                    finalHex
+                });
+            }
+
+            return steps;
+        }
+
+        /**
+         * ============================================================================
+         * 4. RENDER GIAO DIỆN SÂN KHẤU (STAGE VISUALIZATION)
+         * ============================================================================
+         */
+        function renderStage() {
+            const stageBody = document.getElementById('stageBody');
+            const captionEl = document.getElementById('stepCaption');
+            const curEl = document.getElementById('stepCurrent');
+            const totEl = document.getElementById('stepTotal');
+            const progEl = document.getElementById('stepProgressBar');
+            const liveDot = document.getElementById('liveDot');
+
+            const total = appState.steps.length;
+            const current = appState.currentStep;
+
+            curEl.textContent = current;
+            totEl.textContent = total;
+            progEl.style.width = total > 0 ? `${Math.round((current / total) * 100)}%` : '0%';
+            liveDot.style.visibility = appState.isPlaying ? 'visible' : 'hidden';
+
+            if (total === 0) {
+                stageBody.innerHTML = `<div class="text-center text-muted my-auto py-5">Hãy nhập một số hợp lệ ở phía trên để bắt đầu xem mô phỏng.</div>`;
+                return;
+            }
+
+            if (current === 0) {
+                highlightRefRow(null);
+                captionEl.textContent = 'Nhấn "Phát tự động" hoặc "Bước tiếp" để xem quá trình biến đổi';
+                stageBody.innerHTML = `
+                    <div class="text-center my-auto py-4 anim-pop-in">
+                        <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill mb-3">Sẵn sàng mô phỏng ${total} bước</span>
+                        <div class="display-6 font-mono fw-bold text-dark mb-3">${appState.inputValue}</div>
+                        <p class="text-secondary small mx-auto" style="max-width: 440px;">
+                            Sử dụng thanh điều khiển bên trên để chạy tự động hoặc đi từng bước một và quan sát sự thay đổi trực quan.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            const step = appState.steps[current - 1];
+            captionEl.textContent = step.caption;
+            highlightRefRow(step.highlightHex || null);
+
+            if (appState.activeTab === 'tab1') {
+                renderTab1(stageBody, step);
+            } else if (appState.activeTab === 'tab2') {
+                renderTab2(stageBody, step);
+            } else if (appState.activeTab === 'tab3') {
+                renderTab3(stageBody, step);
+            }
+        }
+
+        // --- Render Tab 1: Hệ 2 <-> Hệ 10 ---
+        function renderTab1(container, step) {
+            if (step.kind.startsWith('bin2dec')) {
+                const { bits } = step;
+                const len = bits.length;
+
+                let tilesHtml = `<div class="d-flex flex-wrap justify-content-center gap-2 gap-sm-3 my-3">`;
+                bits.forEach((b, idx) => {
+                    const power = len - 1 - idx;
+                    const isOne = b === '1';
+                    const isActive = step.kind === 'bin2dec_term' && step.activeIdx === idx;
+                    const termObj = step.terms ? step.terms.find(t => t.idx === idx) : null;
+
+                    tilesHtml += `
+                        <div class="d-flex flex-column align-items-center">
+                            <span class="small font-mono fw-bold mb-1 ${isActive ? 'text-primary' : 'text-secondary'}">2<sup>${power}</sup></span>
+                            <div class="digit-tile font-mono ${isOne ? 'bit-one' : 'bit-zero'} ${isActive ? 'tile-active' : ''}">
+                                <span class="fs-4 fw-bold">${b}</span>
+                                <span style="font-size: 0.68rem;">×${Math.pow(2, power)}</span>
+                            </div>
+                            ${termObj ? `
+                                <span class="badge mt-2 font-mono anim-pop-in ${termObj.val > 0 ? 'bg-success' : 'bg-light text-secondary border'}">
+                                    +${termObj.val}
+                                </span>
+                            ` : `<span class="mt-2" style="height: 22px;"></span>`}
+                        </div>
+                    `;
+                });
+                tilesHtml += `</div>`;
+
+                let sumBarHtml = '';
+                if (step.terms && step.terms.length > 0) {
+                    const parts = step.terms.map((t, i) => {
+                        const isLast = step.kind === 'bin2dec_term' && i === step.terms.length - 1;
+                        const cls = t.val > 0
+                            ? (isLast ? 'bg-success text-white shadow-sm anim-pop-in' : 'badge-bin fw-bold')
+                            : 'bg-light text-muted border';
+                        return `<span class="px-2.5 py-1 rounded-3 font-mono small ${cls}">${t.val}</span>`;
+                    }).join('<span class="text-muted fw-bold">+</span>');
+
+                    sumBarHtml = `
+                        <div class="p-3 rounded-4 bg-light border mt-3">
+                            <div class="small fw-bold text-uppercase text-secondary mb-2">Thanh cộng dồn giá trị Hệ 10:</div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                ${parts}
+                                <span class="fw-bold text-secondary">=</span>
+                                <span class="px-3 py-1.5 rounded-3 font-mono fw-bold fs-5 text-white shadow-sm" style="background-color: var(--dec-primary);">
+                                    ${step.runningSum}<sub>10</sub>
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = `
+                    <div>
+                        <div class="alert alert-light border-start border-4 border-success py-2 px-3 small fw-medium mb-3">
+                            <i class="bi bi-lightbulb-fill text-warning me-2"></i>${step.caption}
+                        </div>
+                        ${tilesHtml}
+                    </div>
+                    ${sumBarHtml}
+                `;
+            } else {
+                // dec2bin
+                const { divisions, original } = step;
+                let tableRows = divisions.map((d, idx) => {
+                    const isLatest = step.kind === 'dec2bin_div' && idx === divisions.length - 1;
+                    return `
+                        <tr class="${isLatest ? 'table-primary anim-pop-in' : ''}">
+                            <td class="fw-bold"><span class="text-primary">${d.dividend}</span> ÷ 2</td>
+                            <td class="fw-bold ${d.quotient === 0 ? 'text-danger' : 'text-dark'}">
+                                ${d.quotient} ${d.quotient === 0 ? '<span class="badge bg-danger-subtle text-danger ms-1">Dừng</span>' : ''}
+                            </td>
+                            <td class="text-end">
+                                <span class="badge font-mono fs-6 px-3 py-1.5 rounded-3 ${isLatest ? 'bg-warning text-dark shadow-sm' : (d.remainder === 1 ? 'bg-success' : 'bg-secondary')}">
+                                    ${d.remainder}
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                let resultCard = '';
+                if (step.kind === 'dec2bin_done') {
+                    const bitBadges = step.resultBin.split('').map(b =>
+                        `<span class="d-inline-flex align-items-center justify-content-center rounded-3 font-mono fw-bold fs-5 text-white shadow-sm anim-pop-in" style="width: 38px; height: 42px; background-color: var(--bin-primary);">${b}</span>`
+                    ).join('');
+
+                    resultCard = `
+                        <div class="p-3 rounded-4 border mt-3 anim-pop-in" style="background-color: var(--bin-light); border-color: var(--bin-border) !important;">
+                            <div class="d-flex align-items-center gap-2 text-success fw-bold small mb-2">
+                                <i class="bi bi-arrow-up-circle-fill fs-5 anim-float"></i>
+                                <span>Đọc ngược cột số dư từ dưới lên trên:</span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                <div class="d-flex flex-wrap gap-1.5">${bitBadges}</div>
+                                <div class="bg-white px-3 py-2 rounded-3 border font-mono fw-bold fs-5">
+                                    <span class="text-primary">${original}</span><sub>10</sub> = <span class="text-success">${step.resultBin}</span><sub>2</sub>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = `
+                    <div>
+                        <div class="alert alert-light border-start border-4 border-primary py-2 px-3 small fw-medium mb-3">
+                            <i class="bi bi-lightbulb-fill text-warning me-2"></i>${step.caption}
+                        </div>
+                        <div class="table-responsive mx-auto" style="max-width: 540px;">
+                            <table class="table table-hover align-middle font-mono mb-0">
+                                <thead class="table-light small text-uppercase">
+                                    <tr>
+                                        <th>Phép chia</th>
+                                        <th>Thương</th>
+                                        <th class="text-end">Số dư (Lấy bit)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${tableRows}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                    ${resultCard}
+                `;
+            }
+        }
+
+        // --- Render Tab 2: Hệ 2 <-> Hệ 16 ---
+        function renderTab2(container, step) {
+            if (step.kind === 'bin2hex_pad') {
+                const bitTiles = step.padded.split('').map((b, idx) => {
+                    const isPad = idx < step.padCount;
+                    return `<div class="digit-tile font-mono ${isPad ? 'bit-padded anim-pop-in' : (b === '1' ? 'bit-one' : 'bit-zero')}"><span class="fs-4 fw-bold">${b}</span></div>`;
+                }).join('');
+
+                container.innerHTML = `
+                    <div class="my-auto text-center">
+                        <div class="alert alert-light border-start border-4 border-success py-2 px-3 small fw-medium text-start mb-4">
+                            <i class="bi bi-lightbulb-fill text-warning me-2"></i>${step.caption}
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">${bitTiles}</div>
+                        ${step.padCount > 0 ? `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-2 rounded-pill">Các ô nét đứt màu vàng là ${step.padCount} bit '0' đệm thêm ở đầu</span>` : ''}
+                    </div>
+                `;
+            } else if (step.kind.startsWith('bin2hex_')) {
+                const weights = ['8', '4', '2', '1'];
+                const boxesHtml = step.groups.map((grp, gIdx) => {
+                    const isActive = step.kind === 'bin2hex_map' && step.activeGroup === gIdx;
+                    const isDone = gIdx < step.doneCount;
+
+                    const miniBits = grp.nibble.split('').map((b, bIdx) => `
+                        <div class="text-center">
+                            <div class="px-2 py-1 rounded-2 font-mono fw-bold ${b === '1' ? 'bg-success text-white' : 'bg-light text-muted border'}">${b}</div>
+                            <div class="font-mono text-secondary mt-1" style="font-size: 0.65rem;">${weights[bIdx]}</div>
+                        </div>
+                    `).join('');
+
+                    return `
+                        <div class="nibble-box text-center ${isActive ? 'nibble-active' : (isDone ? 'nibble-done' : '')}">
+                            <div class="small fw-bold text-uppercase text-secondary mb-2" style="font-size: 0.68rem;">Cụm ${gIdx + 1}</div>
+                            <div class="d-flex gap-1.5 justify-content-center">${miniBits}</div>
+                            <div class="my-2 text-secondary"><i class="bi bi-arrow-down"></i></div>
+                            ${isDone ? `
+                                <div class="mx-auto rounded-3 font-mono fw-bold fs-4 text-white d-flex align-items-center justify-content-center shadow-sm anim-pop-in"
+                                     style="width: 44px; height: 44px; background-color: var(--hex-primary);">
+                                    ${grp.hex}
+                                </div>
+                                <div class="small font-mono text-muted mt-1">(${grp.dec}<sub>10</sub>)</div>
+                            ` : `
+                                <div class="mx-auto rounded-3 border border-2 border-dashed text-muted font-mono d-flex align-items-center justify-content-center"
+                                     style="width: 44px; height: 44px;">?</div>
+                                <div class="small text-transparent mt-1">-</div>
+                            `}
+                        </div>
+                    `;
+                }).join('');
+
+                let footerHtml = '';
+                if (step.kind === 'bin2hex_done') {
+                    footerHtml = `
+                        <div class="p-3 rounded-4 border mt-4 d-flex flex-wrap align-items-center justify-content-between gap-2 anim-pop-in"
+                             style="background-color: var(--hex-light); border-color: var(--hex-border) !important;">
+                            <span class="fw-bold small" style="color: var(--hex-dark);">Kết quả chuyển đổi sang Hệ 16:</span>
+                            <span class="font-mono fw-bold fs-5">
+                                <span class="text-success">${step.original}</span><sub>2</sub> = <span style="color: var(--hex-primary);">${step.finalHex}</span><sub>16</sub>
+                            </span>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = `
+                    <div>
+                        <div class="alert alert-light border-start border-4 py-2 px-3 small fw-medium mb-4" style="border-color: var(--hex-primary) !important;">
+                            <i class="bi bi-lightbulb-fill text-warning me-2"></i>${step.caption}
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-center gap-3">${boxesHtml}</div>
+                    </div>
+                    ${footerHtml}
+                `;
+            } else {
+                // hex2bin
+                const weights = ['8', '4', '2', '1'];
+                const boxesHtml = step.groups.map((grp, gIdx) => {
+                    const isActive = step.kind === 'hex2bin_expand' && step.activeGroup === gIdx;
+                    const isDone = gIdx < step.doneCount;
+
+                    const miniBits = grp.nibble.split('').map((b, bIdx) => `
+                        <div class="text-center">
+                            <div class="px-2 py-1 rounded-2 font-mono fw-bold ${b === '1' ? 'bg-success text-white' : 'bg-light text-muted border'}">${b}</div>
+                            <div class="font-mono text-secondary mt-1" style="font-size: 0.65rem;">${weights[bIdx]}</div>
+                        </div>
+                    `).join('');
+
+                    return `
+                        <div class="nibble-box text-center ${isActive ? 'nibble-active' : (isDone ? 'nibble-done' : '')}">
+                            <div class="mx-auto rounded-3 font-mono fw-bold fs-4 text-white d-flex align-items-center justify-content-center shadow-sm"
+                                 style="width: 44px; height: 44px; background-color: var(--hex-primary);">
+                                ${grp.hex}
+                            </div>
+                            <div class="small font-mono text-muted mt-1">(${grp.dec}<sub>10</sub>)</div>
+                            <div class="my-2 text-secondary"><i class="bi bi-arrow-down"></i></div>
+                            ${isDone ? `
+                                <div class="d-flex gap-1 justify-content-center anim-pop-in">${miniBits}</div>
+                            ` : `
+                                <div class="px-3 py-2 rounded-3 border border-2 border-dashed text-muted font-mono small">????</div>
+                            `}
+                        </div>
+                    `;
+                }).join('');
+
+                let footerHtml = '';
+                if (step.kind === 'hex2bin_done') {
+                    footerHtml = `
+                        <div class="p-3 rounded-4 border mt-4 d-flex flex-wrap align-items-center justify-content-between gap-2 anim-pop-in"
+                             style="background-color: var(--bin-light); border-color: var(--bin-border) !important;">
+                            <span class="fw-bold small text-success">Kết quả chuỗi nhị phân hoàn chỉnh:</span>
+                            <span class="font-mono fw-bold fs-5">
+                                <span style="color: var(--hex-primary);">${step.original}</span><sub>16</sub> = <span class="text-success">${step.cleanBin}</span><sub>2</sub>
+                            </span>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = `
+                    <div>
+                        <div class="alert alert-light border-start border-4 py-2 px-3 small fw-medium mb-4" style="border-color: var(--hex-primary) !important;">
+                            <i class="bi bi-lightbulb-fill text-warning me-2"></i>${step.caption}
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-center gap-3">${boxesHtml}</div>
+                    </div>
+                    ${footerHtml}
+                `;
+            }
+        }
+
+        // --- Render Tab 3: Hệ 16 <-> Hệ 10 (Qua cầu nối trung gian Hệ 2) ---
+        function renderTab3(container, step) {
+            const is16to10 = step.kind.startsWith('p16to10');
+
+            // Thanh Pipeline 3 khối ở trên cùng để học viên luôn thấy bức tranh toàn cảnh
+            const pipelineHeader = is16to10 ? `
+                <div class="row g-2 align-items-center text-center mb-4">
+                    <div class="col-4">
+                        <div class="pipeline-node py-2 px-2 ${step.phase === 1 ? 'node-active-hex' : ''}">
+                            <div class="small fw-bold text-uppercase" style="font-size: 0.68rem; color: var(--hex-primary);">1. Đầu vào Hệ 16</div>
+                            <div class="font-mono fw-bold fs-5">${step.original}<sub>16</sub></div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="pipeline-node py-2 px-2 ${step.phase === 1 || step.phase === 2 ? 'node-active-bin' : ''}">
+                            <div class="small fw-bold text-uppercase text-success" style="font-size: 0.68rem;"><i class="bi bi-link-45deg"></i>Cầu nối Hệ 2</div>
+                            <div class="font-mono fw-bold fs-6 text-success text-truncate">${step.bridgeBin || '...'}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="pipeline-node py-2 px-2 ${step.phase >= 2 ? 'node-active-dec' : ''}">
+                            <div class="small fw-bold text-uppercase text-primary" style="font-size: 0.68rem;">2. Đích Hệ 10</div>
+                            <div class="font-mono fw-bold fs-5 text-primary">${step.runningSum !== undefined ? step.runningSum + '₁₀' : '?'}</div>
+                        </div>
+                    </div>
+                </div>
+            ` : `
+                <div class="row g-2 align-items-center text-center mb-4">
+                    <div class="col-4">
+                        <div class="pipeline-node py-2 px-2 ${step.phase === 1 ? 'node-active-dec' : ''}">
+                            <div class="small fw-bold text-uppercase text-primary" style="font-size: 0.68rem;">1. Đầu vào Hệ 10</div>
+                            <div class="font-mono fw-bold fs-5 text-primary">${step.original}<sub>10</sub></div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="pipeline-node py-2 px-2 ${step.phase >= 2 ? 'node-active-bin' : ''}">
+                            <div class="small fw-bold text-uppercase text-success" style="font-size: 0.68rem;"><i class="bi bi-link-45deg"></i>Cầu nối Hệ 2</div>
+                            <div class="font-mono fw-bold fs-6 text-success text-truncate">${step.bridgeBin || '...'}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="pipeline-node py-2 px-2 ${step.phase >= 2 ? 'node-active-hex' : ''}">
+                            <div class="small fw-bold text-uppercase" style="font-size: 0.68rem; color: var(--hex-primary);">2. Đích Hệ 16</div>
+                            <div class="font-mono fw-bold fs-5" style="color: var(--hex-primary);">${step.finalHex ? step.finalHex + '₁₆' : (step.hexGroups && step.hexDoneCount > 0 ? step.hexGroups.slice(0, step.hexDoneCount).map(x=>x.hex).join('') : '?')}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            let detailArea = '';
+
+            if (is16to10) {
+                if (step.phase === 1) {
+                    // Giai đoạn 1: Bung Hex -> 4-bit
+                    const cards = step.hexGroups.map((grp, idx) => {
+                        const isAct = step.kind === 'p16to10_hex2bin' && step.activeHexIdx === idx;
+                        const isDone = idx < step.hexDoneCount;
+                        return `
+                            <div class="nibble-box text-center ${isAct ? 'nibble-active' : (isDone ? 'nibble-done' : '')}">
+                                <div class="badge badge-hex font-mono fs-5 px-3 py-2 mb-1">${grp.hex}</div>
+                                <div class="small text-muted font-mono">(${grp.dec})</div>
+                                <div class="my-1 text-secondary"><i class="bi bi-arrow-down"></i></div>
+                                ${isDone
+                                    ? `<div class="badge bg-success font-mono fs-6 px-2.5 py-1.5 anim-pop-in">${grp.nibble}</div>`
+                                    : `<div class="badge bg-light text-muted border font-mono fs-6 px-2.5 py-1.5">????</div>`
+                                }
+                            </div>
+                        `;
+                    }).join('');
+
+                    detailArea = `<div class="d-flex flex-wrap justify-content-center gap-3 my-2">${cards}</div>`;
+                } else {
+                    // Giai đoạn 2: Từ chuỗi Hệ 2 trung gian -> Hệ 10
+                    const len = step.bits.length;
+                    const bitCards = step.bits.map((b, idx) => {
+                        const power = len - 1 - idx;
+                        const isAct = step.kind === 'p16to10_bin2dec' && step.activeBitIdx === idx;
+                        const term = step.terms.find(t => t.idx === idx);
+                        return `
+                            <div class="d-flex flex-column align-items-center">
+                                <span class="font-mono text-secondary" style="font-size: 0.7rem;">2<sup>${power}</sup></span>
+                                <div class="digit-tile font-mono ${b === '1' ? 'bit-one' : 'bit-zero'} ${isAct ? 'tile-active' : ''}" style="width: 42px; height: 50px;">
+                                    <span class="fw-bold fs-5">${b}</span>
+                                </div>
+                                ${term && term.val > 0
+                                    ? `<span class="badge bg-primary mt-1 font-mono anim-pop-in" style="font-size: 0.7rem;">+${term.val}</span>`
+                                    : `<span class="mt-1" style="height: 19px;"></span>`
+                                }
+                            </div>
+                        `;
+                    }).join('');
+
+                    detailArea = `
+                        <div class="d-flex flex-wrap justify-content-center gap-1.5 my-2">${bitCards}</div>
+                        <div class="p-3 rounded-4 bg-light border mt-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <span class="small fw-bold text-secondary">Tổng giá trị Hệ 10 tích lũy từ Cầu nối Hệ 2:</span>
+                            <span class="font-mono fw-bold fs-4 text-primary">${step.runningSum}<sub>10</sub></span>
+                        </div>
+                    `;
+                }
+            } else {
+                // Chiều 10 -> 2 -> 16
+                if (step.phase === 1) {
+                    const rows = step.divisions.map((d, idx) => {
+                        const isLatest = idx === step.divisions.length - 1;
+                        return `
+                            <tr class="${isLatest ? 'table-primary anim-pop-in' : ''}">
+                                <td class="fw-bold">${d.dividend} ÷ 2</td>
+                                <td class="fw-bold">${d.quotient}</td>
+                                <td class="text-end"><span class="badge ${d.remainder === 1 ? 'bg-success' : 'bg-secondary'} font-mono fs-6">${d.remainder}</span></td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    detailArea = `
+                        <div class="table-responsive mx-auto" style="max-width: 440px;">
+                            <table class="table table-sm align-middle font-mono mb-0">
+                                <thead class="table-light small">
+                                    <tr><th>Phép chia</th><th>Thương</th><th class="text-end">Số dư</th></tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </div>
+                    `;
+                } else {
+                    if (step.kind === 'p10to16_bridge_ready') {
+                        detailArea = `
+                            <div class="text-center py-3 anim-pop-in">
+                                <div class="small fw-bold text-success mb-2"><i class="bi bi-arrow-up-circle me-1"></i>Đọc ngược số dư được chuỗi Cầu nối Hệ 2:</div>
+                                <div class="d-inline-block px-4 py-2 rounded-4 border border-success bg-white font-mono fw-bold fs-4 text-success shadow-sm">
+                                    ${step.paddedBin}<sub>2</sub>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        const cards = step.hexGroups.map((grp, idx) => {
+                            const isAct = step.kind === 'p10to16_bin2hex' && step.activeGroupIdx === idx;
+                            const isDone = idx < step.hexDoneCount;
+                            return `
+                                <div class="nibble-box text-center ${isAct ? 'nibble-active' : (isDone ? 'nibble-done' : '')}">
+                                    <div class="badge badge-bin font-mono fs-6 px-2.5 py-1.5 mb-1">${grp.nibble}</div>
+                                    <div class="small text-muted font-mono">(${grp.dec})</div>
+                                    <div class="my-1 text-secondary"><i class="bi bi-arrow-down"></i></div>
+                                    ${isDone
+                                        ? `<div class="badge font-mono fs-5 px-3 py-1.5 text-white anim-pop-in" style="background-color: var(--hex-primary);">${grp.hex}</div>`
+                                        : `<div class="badge bg-light text-muted border font-mono fs-5 px-3 py-1.5">?</div>`
+                                    }
+                                </div>
+                            `;
+                        }).join('');
+
+                        detailArea = `<div class="d-flex flex-wrap justify-content-center gap-3 my-2">${cards}</div>`;
+                    }
+                }
+            }
+
+            container.innerHTML = `
+                <div>
+                    ${pipelineHeader}
+                    <div class="alert alert-light border-start border-4 border-dark py-2 px-3 small fw-medium mb-3">
+                        <i class="bi bi-signpost-split-fill text-primary me-2"></i>${step.caption}
+                    </div>
+                    ${detailArea}
+                </div>
+            `;
+        }
+
+        /**
+         * ============================================================================
+         * 5. KIỂM TRA HỢP LỆ & ĐIỀU KHIỂN ANIMATION (CONTROLS)
+         * ============================================================================
+         */
+        function getDirConfig() {
+            const ex = EXERCISES[appState.activeTab];
+            return ex.directions.find(d => d.id === appState.direction) || ex.directions[0];
+        }
+
+        function validateAndBuild() {
+            stopAutoPlay();
+            const inputEl = document.getElementById('numberInput');
+            const alertEl = document.getElementById('validationAlert');
+            const msgEl = document.getElementById('validationMsg');
+            const raw = inputEl.value.trim().toUpperCase();
+            const cfg = getDirConfig();
+
+            if (!raw) {
+                inputEl.classList.add('is-invalid');
+                alertEl.classList.remove('d-none');
+                alertEl.classList.add('d-flex');
+                msgEl.textContent = 'Vui lòng nhập một số để bắt đầu phân tích.';
+                appState.steps = [];
+                appState.currentStep = 0;
+                renderStage();
+                return false;
+            }
+
+            if (raw.length > cfg.maxLen) {
+                inputEl.classList.add('is-invalid');
+                alertEl.classList.remove('d-none');
+                alertEl.classList.add('d-flex');
+                msgEl.textContent = `Số quá dài để hiển thị trực quan. Vui lòng nhập tối đa ${cfg.maxLen} ký tự.`;
+                return false;
+            }
+
+            if (!cfg.regex.test(raw)) {
+                inputEl.classList.add('is-invalid');
+                alertEl.classList.remove('d-none');
+                alertEl.classList.add('d-flex');
+                if (cfg.sourceBase === 2) {
+                    msgEl.textContent = 'Hệ nhị phân (Hệ 2) chỉ chấp nhận hai chữ số là 0 và 1.';
+                } else if (cfg.sourceBase === 10) {
+                    msgEl.textContent = 'Hệ thập phân (Hệ 10) chỉ chấp nhận các chữ số từ 0 đến 9.';
+                } else {
+                    msgEl.textContent = 'Hệ thập lục phân (Hệ 16) chỉ chấp nhận các chữ số 0-9 và chữ cái A-F.';
+                }
+                return false;
+            }
+
+            if (cfg.maxVal !== undefined && parseInt(raw, 10) > cfg.maxVal) {
+                inputEl.classList.add('is-invalid');
+                alertEl.classList.remove('d-none');
+                alertEl.classList.add('d-flex');
+                msgEl.textContent = `Vui lòng nhập số nguyên dương ≤ ${cfg.maxVal} để sơ đồ hiển thị gọn gàng.`;
+                return false;
+            }
+
+            // Hợp lệ
+            inputEl.classList.remove('is-invalid');
+            alertEl.classList.add('d-none');
+            alertEl.classList.remove('d-flex');
+            appState.inputValue = raw;
+
+            if (appState.activeTab === 'tab1') {
+                appState.steps = generateTab1Steps(raw, appState.direction);
+            } else if (appState.activeTab === 'tab2') {
+                appState.steps = generateTab2Steps(raw, appState.direction);
+            } else if (appState.activeTab === 'tab3') {
+                appState.steps = generateTab3Steps(raw, appState.direction);
+            }
+
+            appState.currentStep = 1;
+            renderStage();
+            return true;
+        }
+
+        function startAutoPlay() {
+            if (appState.steps.length === 0) {
+                if (!validateAndBuild()) return;
+            }
+            if (appState.currentStep >= appState.steps.length) {
+                appState.currentStep = 0;
+                renderStage();
+            }
+
+            appState.isPlaying = true;
+            syncPlayPauseBtn();
+
+            appState.timer = setInterval(() => {
+                if (appState.currentStep < appState.steps.length) {
+                    appState.currentStep++;
+                    renderStage();
+                } else {
+                    stopAutoPlay();
+                }
+            }, appState.speed);
+        }
+
+        function stopAutoPlay() {
+            appState.isPlaying = false;
+            if (appState.timer) {
+                clearInterval(appState.timer);
+                appState.timer = null;
+            }
+            syncPlayPauseBtn();
+            renderStage();
+        }
+
+        function syncPlayPauseBtn() {
+            const btn = document.getElementById('btnPlayPause');
+            if (appState.isPlaying) {
+                btn.classList.remove('btn-success');
+                btn.classList.add('btn-warning', 'text-dark');
+                btn.innerHTML = `<i class="bi bi-pause-fill fs-5"></i><span>Tạm dừng</span>`;
+            } else {
+                btn.classList.remove('btn-warning', 'text-dark');
+                btn.classList.add('btn-success');
+                btn.innerHTML = `<i class="bi bi-play-fill fs-5"></i><span>Phát tự động</span>`;
+            }
+        }
+
+        function goNext() {
+            if (appState.isPlaying) stopAutoPlay();
+            if (appState.steps.length === 0) {
+                validateAndBuild();
+                return;
+            }
+            if (appState.currentStep < appState.steps.length) {
+                appState.currentStep++;
+                renderStage();
+            }
+        }
+
+        function goPrev() {
+            if (appState.isPlaying) stopAutoPlay();
+            if (appState.currentStep > 1) {
+                appState.currentStep--;
+                renderStage();
+            }
+        }
+
+        function goReset() {
+            if (appState.isPlaying) stopAutoPlay();
+            if (appState.steps.length > 0) {
+                appState.currentStep = 0;
+                renderStage();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. CHUYỂN TAB & ĐẢO CHIỀU CHUYỂN ĐỔI
+         * ============================================================================
+         */
+        function selectTab(tabId) {
+            if (appState.isPlaying) stopAutoPlay();
+            appState.activeTab = tabId;
+            const ex = EXERCISES[tabId];
+
+            document.querySelectorAll('#exerciseTabs .nav-link').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabId);
+            });
+
+            document.getElementById('taskTitle').textContent = ex.title;
+            document.getElementById('taskSubtitle').textContent = ex.subtitle;
+
+            const switcher = document.getElementById('directionSwitcher');
+            switcher.innerHTML = ex.directions.map((d, i) => `
+                <button type="button" class="dir-btn ${i === 0 ? 'active' : ''}" data-dir="${d.id}">
+                    ${d.label}
+                </button>
+            `).join('');
+
+            switcher.querySelectorAll('.dir-btn').forEach(btn => {
+                btn.addEventListener('click', () => selectDirection(btn.dataset.dir));
+            });
+
+            selectDirection(ex.directions[0].id);
+        }
+
+        function selectDirection(dirId) {
+            if (appState.isPlaying) stopAutoPlay();
+            appState.direction = dirId;
+            const cfg = getDirConfig();
+
+            document.querySelectorAll('#directionSwitcher .dir-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.dir === dirId);
+            });
+
+            document.getElementById('inputHint').textContent = cfg.hint;
+            const badge = document.getElementById('inputBaseBadge');
+            badge.textContent = cfg.badgeText;
+            badge.className = `input-group-text font-mono fw-bold ${cfg.badgeClass}`;
+
+            const inputEl = document.getElementById('numberInput');
+            inputEl.value = cfg.samples[0];
+
+            validateAndBuild();
+        }
+
+        function triggerRandomSample() {
+            const cfg = getDirConfig();
+            const cur = document.getElementById('numberInput').value.trim().toUpperCase();
+            const pool = cfg.samples.filter(s => s !== cur);
+            const chosen = pool[Math.floor(Math.random() * pool.length)] || cfg.samples[0];
+
+            document.getElementById('numberInput').value = chosen;
+            if (validateAndBuild()) {
+                startAutoPlay();
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 7. KHỞI CHẠY ỨNG DỤNG KHI TẢI TRANG
+         * ============================================================================
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            buildReferenceTables();
+
+            document.querySelectorAll('#exerciseTabs .nav-link').forEach(btn => {
+                btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+            });
+
+            const inputEl = document.getElementById('numberInput');
+            inputEl.addEventListener('input', validateAndBuild);
+            inputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && validateAndBuild()) {
+                    startAutoPlay();
+                }
+            });
+
+            document.getElementById('btnPlayPause').addEventListener('click', () => {
+                if (appState.isPlaying) {
+                    stopAutoPlay();
+                } else {
+                    startAutoPlay();
+                }
+            });
+            document.getElementById('btnPrev').addEventListener('click', goPrev);
+            document.getElementById('btnNext').addEventListener('click', goNext);
+            document.getElementById('btnReset').addEventListener('click', goReset);
+            document.getElementById('btnRandom').addEventListener('click', triggerRandomSample);
+
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    appState.speed = parseInt(btn.dataset.speed, 10);
+                    document.querySelectorAll('.speed-btn').forEach(b => {
+                        b.classList.remove('btn-dark', 'active');
+                        b.classList.add('btn-outline-secondary');
+                    });
+                    btn.classList.remove('btn-outline-secondary');
+                    btn.classList.add('btn-dark', 'active');
+
+                    if (appState.isPlaying) {
+                        stopAutoPlay();
+                        startAutoPlay();
+                    }
+                });
+            });
+
+            // Khởi tạo Tab 1 mặc định
+            selectTab('tab1');
+        });
+    </script>
+</body>
+</html>
