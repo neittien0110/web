@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phòng Thí Nghiệm Hệ Đếm • Hệ 2 - Hệ 10 - Hệ 16</title>
+
+    <!-- Bootstrap 5.3 CSS & Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Hệ màu nhận diện 3 cơ số */
+            --bin-primary: #10b981;
+            --bin-dark: #059669;
+            --bin-light: #ecfdf5;
+            --bin-border: #a7f3d0;
+            --bin-glow: rgba(16, 185, 129, 0.28);
+
+            --dec-primary: #3b82f6;
+            --dec-dark: #2563eb;
+            --dec-light: #eff6ff;
+            --dec-border: #bfdbfe;
+            --dec-glow: rgba(59, 130, 246, 0.28);
+
+            --hex-primary: #8b5cf6;
+            --hex-dark: #7c3aed;
+            --hex-light: #f5f3ff;
+            --hex-border: #ddd6fe;
+            --hex-glow: rgba(139, 92, 246, 0.28);
+
+            --surface-bg: #f8fafc;
+            --card-border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--surface-bg);
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Header & Glassmorphism nhẹ */
+        .app-header {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--card-border);
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+        }
+
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--bin-primary) 0%, var(--dec-primary) 50%, var(--hex-primary) 100%);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.05rem;
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.25);
+        }
+
+        /* Badge màu theo từng hệ cơ số */
+        .badge-bin {
+            background-color: var(--bin-light);
+            color: var(--bin-dark);
+            border: 1px solid var(--bin-border);
+        }
+        .badge-dec {
+            background-color: var(--dec-light);
+            color: var(--dec-dark);
+            border: 1px solid var(--dec-border);
+        }
+        .badge-hex {
+            background-color: var(--hex-light);
+            color: var(--hex-dark);
+            border: 1px solid var(--hex-border);
+        }
+
+        /* Custom Nav Pills 3 Tab chính */
+        .nav-tabs-custom {
+            background-color: #ffffff;
+            border: 1px solid var(--card-border);
+            border-radius: 1.1rem;
+            padding: 0.4rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+        }
+
+        .nav-tabs-custom .nav-link {
+            border-radius: 0.85rem;
+            color: #475569;
+            font-weight: 600;
+            padding: 0.75rem 1rem;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            border: 1px solid transparent;
+        }
+
+        .nav-tabs-custom .nav-link:hover:not(.active) {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .nav-tabs-custom .nav-link.active {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 15px rgba(15, 23, 42, 0.16);
+        }
+
+        /* Card & Layout */
+        .modern-card {
+            background: #ffffff;
+            border: 1px solid var(--card-border);
+            border-radius: 1.25rem;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.035);
+        }
+
+        /* Nút chọn chiều chuyển đổi */
+        .direction-switcher {
+            background-color: #f1f5f9;
+            border-radius: 0.9rem;
+            padding: 0.3rem;
+            display: inline-flex;
+            width: 100%;
+            gap: 0.3rem;
+        }
+
+        .dir-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            border-radius: 0.7rem;
+            padding: 0.55rem 0.75rem;
+            font-weight: 700;
+            font-size: 0.875rem;
+            color: #64748b;
+            transition: all 0.2s ease;
+        }
+
+        .dir-btn:hover:not(.active) {
+            color: #1e293b;
+        }
+
+        .dir-btn.active {
+            background-color: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+        }
+
+        /* Nút điều khiển Animation */
+        .ctrl-btn {
+            border-radius: 0.75rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            padding: 0.5rem 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+        .ctrl-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Sân khấu trình diễn (Visualization Stage) */
+        .stage-container {
+            min-height: 360px;
+            background: radial-gradient(circle at top right, #f8fafc 0%, #ffffff 65%);
+        }
+
+        /* Thẻ chữ số / Bit / Nibble */
+        .digit-tile {
+            width: 54px;
+            height: 64px;
+            border-radius: 1rem;
+            border: 2px solid #e2e8f0;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+        }
+
+        @media (max-width: 576px) {
+            .digit-tile {
+                width: 44px;
+                height: 54px;
+            }
+        }
+
+        .digit-tile.bit-one {
+            background-color: var(--bin-light);
+            border-color: var(--bin-primary);
+            color: var(--bin-dark);
+        }
+
+        .digit-tile.bit-zero {
+            background-color: #f8fafc;
+            border-color: #e2e8f0;
+            color: #94a3b8;
+        }
+
+        .digit-tile.bit-padded {
+            background-color: #fffbeb;
+            border: 2px dashed #f59e0b;
+            color: #b45309;
